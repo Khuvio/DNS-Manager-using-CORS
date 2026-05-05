@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DNS Manager | MERN MVC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root {
+    --bg: #080c14;
+    --surface: #0d1421;
+    --surface2: #111a2e;
+    --border: #1e2d47;
+    --border2: #243450;
+    --accent: #00d4ff;
+    --accent2: #0088cc;
+    --green: #00ff88;
+    --red: #ff3d6e;
+    --orange: #ffaa00;
+    --purple: #a855f7;
+    --text: #e2eaf6;
+    --muted: #6b7fa3;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: '';
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,212,255,0.08) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 30% at 80% 80%, rgba(168,85,247,0.05) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+  #root { position: relative; z-index: 1; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ANIMATIONS */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes slideIn { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:translateX(0); } }
+  @keyframes glow { 0%,100% { box-shadow: 0 0 8px rgba(0,212,255,0.3); } 50% { box-shadow: 0 0 20px rgba(0,212,255,0.6); } }
+
+  .fade-in { animation: fadeIn 0.4s ease both; }
+  .slide-in { animation: slideIn 0.3s ease both; }
+
+  /* LAYOUT */
+  .app { display: flex; height: 100vh; }
+  .sidebar {
+    width: 240px; min-width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    padding: 0;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .main { flex: 1; overflow-y: auto; }
+
+  /* SIDEBAR */
+  .logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .logo-text {
+    font-family: var(--sans);
+    font-size: 18px; font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent2), var(--purple));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    animation: glow 3s ease infinite;
+  }
+  .logo-sub {
+    font-family: var(--mono);
+    font-size: 10px; color: var(--muted);
+    margin-top: 2px; letter-spacing: 1.5px; text-transform: uppercase;
+  }
+  .nav { flex: 1; padding: 8px 12px; }
+  .nav-label { font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; padding: 12px 8px 6px; font-family: var(--mono); }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 8px;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    color: var(--muted); transition: all 0.2s ease;
+    margin-bottom: 2px; border: 1px solid transparent;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(0,212,255,0.08); color: var(--accent); border-color: rgba(0,212,255,0.2); }
+  .nav-badge {
+    margin-left: auto; font-family: var(--mono); font-size: 10px;
+    background: var(--surface2); color: var(--muted);
+    padding: 2px 7px; border-radius: 10px;
+  }
+  .nav-item.active .nav-badge { background: rgba(0,212,255,0.15); color: var(--accent); }
+
+  .user-panel {
+    padding: 16px; border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .user-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; background: var(--surface2); border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent2), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: white; flex-shrink: 0;
+  }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role {
+    font-family: var(--mono); font-size: 9px;
+    color: var(--green); text-transform: uppercase; letter-spacing: 1px;
+  }
+  .logout-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-size: 16px; padding: 4px;
+    transition: color 0.2s;
+  }
+  .logout-btn:hover { color: var(--red); }
+
+  /* MAIN CONTENT */
+  .page { padding: 32px 36px; max-width: 1200px; }
+  .page-header { margin-bottom: 28px; }
+  .page-title { font-size: 26px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+  .page-sub { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .breadcrumb { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .breadcrumb span { color: var(--accent); }
+
+  /* STATS GRID */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+    display: flex; flex-direction: column; gap: 4px;
+    transition: border-color 0.2s, transform 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  }
+  .stat-card.blue::before { background: var(--accent); }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.purple::before { background: var(--purple); }
+  .stat-card.orange::before { background: var(--orange); }
+  .stat-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .stat-num { font-size: 28px; font-weight: 800; font-family: var(--mono); }
+  .stat-num.blue { color: var(--accent); }
+  .stat-num.green { color: var(--green); }
+  .stat-num.purple { color: var(--purple); }
+  .stat-num.orange { color: var(--orange); }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-family: var(--mono); }
+  .stat-icon { position: absolute; right: 16px; top: 16px; font-size: 22px; opacity: 0.15; }
+
+  /* TABLE */
+  .table-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+  }
+  .table-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    flex-wrap: wrap;
+  }
+  .table-title { font-size: 14px; font-weight: 700; }
+  .table-controls { display: flex; align-items: center; gap: 10px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: left; padding: 12px 16px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    background: rgba(0,0,0,0.15);
+  }
+  tbody tr {
+    border-bottom: 1px solid rgba(30,45,71,0.5);
+    transition: background 0.15s;
+  }
+  tbody tr:hover { background: rgba(0,212,255,0.03); }
+  tbody tr:last-child { border-bottom: none; }
+  td { padding: 13px 16px; font-size: 13px; }
+  td.mono { font-family: var(--mono); font-size: 12px; }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 20px;
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap;
+  }
+  .badge-A { background: rgba(0,212,255,0.12); color: var(--accent); border: 1px solid rgba(0,212,255,0.2); }
+  .badge-AAAA { background: rgba(0,136,204,0.12); color: #4db8ff; border: 1px solid rgba(77,184,255,0.2); }
+  .badge-CNAME { background: rgba(168,85,247,0.12); color: var(--purple); border: 1px solid rgba(168,85,247,0.2); }
+  .badge-MX { background: rgba(255,170,0,0.12); color: var(--orange); border: 1px solid rgba(255,170,0,0.2); }
+  .badge-TXT { background: rgba(0,255,136,0.12); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
+  .badge-NS { background: rgba(255,61,110,0.1); color: #ff6b8a; border: 1px solid rgba(255,61,110,0.2); }
+  .badge-PTR { background: rgba(255,200,100,0.1); color: #ffc864; border: 1px solid rgba(255,200,100,0.2); }
+  .badge-SRV { background: rgba(100,200,255,0.1); color: #64c8ff; border: 1px solid rgba(100,200,255,0.2); }
+  .badge-SOA { background: rgba(200,100,255,0.1); color: #c864ff; border: 1px solid rgba(200,100,255,0.2); }
+  .badge-active { background: rgba(0,255,136,0.1); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
+  .badge-inactive { background: rgba(255,61,110,0.1); color: var(--red); border: 1px solid rgba(255,61,110,0.2); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px; border: none;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; white-space: nowrap; font-family: var(--sans);
+  }
+  .btn-primary {
+    background: var(--accent); color: #000;
+  }
+  .btn-primary:hover { background: #33ddff; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,212,255,0.3); }
+  .btn-ghost {
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--border2); background: var(--border); }
+  .btn-danger { background: rgba(255,61,110,0.1); color: var(--red); border: 1px solid rgba(255,61,110,0.2); }
+  .btn-danger:hover { background: rgba(255,61,110,0.2); }
+  .btn-sm { padding: 5px 10px; font-size: 11px; border-radius: 6px; }
+  .btn-icon { padding: 7px; border-radius: 7px; }
+  .icon-btn {
+    background: none; border: 1px solid transparent; cursor: pointer;
+    color: var(--muted); font-size: 14px; padding: 6px 8px; border-radius: 6px;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { color: var(--text); background: var(--surface2); border-color: var(--border); }
+  .icon-btn.del:hover { color: var(--red); background: rgba(255,61,110,0.08); }
+  .icon-btn.edit:hover { color: var(--accent); }
+
+  /* INPUTS */
+  .input {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 9px 12px;
+    font-size: 13px; font-family: var(--sans); outline: none;
+    transition: border-color 0.2s;
+  }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,255,0.08); }
+  .input::placeholder { color: var(--muted); }
+  .input-mono { font-family: var(--mono); font-size: 12px; }
+  select.input option { background: var(--surface2); }
+
+  /* SEARCH BAR */
+  .search-wrap { position: relative; }
+  .search-wrap .input { padding-left: 34px; width: 220px; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(8,12,20,0.85);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; backdrop-filter: blur(4px);
+    animation: fadeIn 0.2s ease;
+  }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 16px; width: 520px; max-width: 95vw;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    animation: fadeIn 0.25s ease;
+  }
+  .modal-head {
+    padding: 20px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; }
+  .modal-close {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 20px; line-height: 1; transition: color 0.2s;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 10px;
+  }
+
+  /* FORM */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-family: var(--mono); }
+  .form-group .input { width: 100%; }
+
+  /* LOGIN PAGE */
+  .login-page {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .login-card {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 20px; padding: 40px; width: 400px; max-width: 100%;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+  }
+  .login-logo { text-align: center; margin-bottom: 32px; }
+  .login-logo .logo-icon { margin: 0 auto 12px; width: 48px; height: 48px; font-size: 22px; }
+  .login-logo h1 { font-size: 24px; font-weight: 800; color: var(--accent); }
+  .login-logo p { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 2px; }
+  .demo-hint {
+    background: rgba(0,212,255,0.06); border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 20px;
+  }
+  .demo-hint p { font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.8; }
+  .demo-hint span { color: var(--accent); }
+
+  /* TOAST */
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 10px; padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; min-width: 260px; max-width: 360px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    animation: slideIn 0.3s ease;
+  }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error { border-left: 3px solid var(--red); }
+  .toast.info { border-left: 3px solid var(--accent); }
+  .toast-icon { font-size: 16px; }
+
+  /* ZONE CARDS */
+  .zones-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .zone-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .zone-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+  .zone-name { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--accent); font-family: var(--mono); }
+  .zone-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); display: flex; gap: 12px; }
+  .zone-types { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+
+  /* LOOKUP PAGE */
+  .lookup-box {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 16px; padding: 28px; margin-bottom: 24px;
+  }
+  .lookup-row { display: flex; gap: 10px; align-items: center; }
+  .lookup-row .input { flex: 1; font-family: var(--mono); font-size: 13px; }
+  .result-box {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 0; overflow: hidden; margin-top: 20px;
+  }
+  .result-top {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; background: rgba(0,212,255,0.04);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-green { background: var(--green); animation: pulse 1.5s infinite; }
+  .dot-red { background: var(--red); }
+
+  /* PAGINATION */
+  .pagination { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 16px; }
+  .page-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); padding: 7px 12px; border-radius: 7px;
+    cursor: pointer; font-size: 12px; font-family: var(--mono); transition: all 0.15s;
+  }
+  .page-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .page-btn.active { background: rgba(0,212,255,0.1); border-color: var(--accent); color: var(--accent); }
+  .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .empty { text-align: center; padding: 48px 24px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty p { font-size: 14px; }
+
+  .spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  .loading { display: flex; justify-content: center; padding: 48px; }
+
+  .tag { font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); padding: 2px 8px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+// ===================== MOCK DATA (simulates MongoDB) =====================
+let mockRecords = [
+  { _id: '1', domain: 'example.com', type: 'A', value: '93.184.216.34', ttl: 3600, zone: 'example.com', active: true, createdAt: new Date('2024-01-15') },
+  { _id: '2', domain: 'www.example.com', type: 'CNAME', value: 'example.com', ttl: 3600, zone: 'example.com', active: true, createdAt: new Date('2024-01-15') },
+  { _id: '3', domain: 'mail.example.com', type: 'A', value: '93.184.216.50', ttl: 3600, zone: 'example.com', active: true, createdAt: new Date('2024-01-16') },
+  { _id: '4', domain: 'example.com', type: 'MX', value: 'mail.example.com', ttl: 3600, zone: 'example.com', active: true, priority: 10, createdAt: new Date('2024-01-16') },
+  { _id: '5', domain: 'example.com', type: 'TXT', value: 'v=spf1 include:_spf.google.com ~all', ttl: 3600, zone: 'example.com', active: true, createdAt: new Date('2024-01-17') },
+  { _id: '6', domain: 'example.com', type: 'NS', value: 'ns1.example.com', ttl: 86400, zone: 'example.com', active: true, createdAt: new Date('2024-01-17') },
+  { _id: '7', domain: 'example.com', type: 'NS', value: 'ns2.example.com', ttl: 86400, zone: 'example.com', active: true, createdAt: new Date('2024-01-17') },
+  { _id: '8', domain: 'test.org', type: 'A', value: '1.2.3.4', ttl: 300, zone: 'test.org', active: true, createdAt: new Date('2024-02-01') },
+  { _id: '9', domain: 'api.test.org', type: 'A', value: '1.2.3.5', ttl: 300, zone: 'test.org', active: true, createdAt: new Date('2024-02-01') },
+  { _id: '10', domain: 'cdn.test.org', type: 'CNAME', value: 'cdn.cloudflare.com', ttl: 300, zone: 'test.org', active: false, createdAt: new Date('2024-02-02') },
+  { _id: '11', domain: 'mysite.io', type: 'A', value: '10.0.0.1', ttl: 1800, zone: 'mysite.io', active: true, createdAt: new Date('2024-03-01') },
+  { _id: '12', domain: 'mysite.io', type: 'AAAA', value: '2001:0db8:85a3:0000:0000:8a2e:0370:7334', ttl: 1800, zone: 'mysite.io', active: true, createdAt: new Date('2024-03-01') },
+];
+let nextId = 13;
+
+// Mock API (simulates Express + Mongoose controllers)
+const API = {
+  delay: (ms) => new Promise(r => setTimeout(r, ms)),
+  
+  getRecords: async ({ zone, type, search } = {}) => {
+    await API.delay(300);
+    let results = [...mockRecords];
+    if (zone) results = results.filter(r => r.zone === zone);
+    if (type) results = results.filter(r => r.type === type);
+    if (search) results = results.filter(r =>
+      r.domain.includes(search) || r.value.includes(search) || r.zone.includes(search)
+    );
+    return results;
+  },
+
+  createRecord: async (data) => {
+    await API.delay(400);
+    const record = { ...data, _id: String(nextId++), active: true, createdAt: new Date() };
+    mockRecords.unshift(record);
+    return record;
+  },
+
+  updateRecord: async (id, data) => {
+    await API.delay(400);
+    const idx = mockRecords.findIndex(r => r._id === id);
+    if (idx === -1) throw new Error('Record not found');
+    mockRecords[idx] = { ...mockRecords[idx], ...data };
+    return mockRecords[idx];
+  },
+
+  deleteRecord: async (id) => {
+    await API.delay(300);
+    mockRecords = mockRecords.filter(r => r._id !== id);
+    return { success: true };
+  },
+
+  toggleRecord: async (id) => {
+    await API.delay(200);
+    const r = mockRecords.find(r => r._id === id);
+    if (!r) throw new Error('Not found');
+    r.active = !r.active;
+    return r;
+  },
+
+  getZones: async () => {
+    await API.delay(200);
+    const zones = {};
+    mockRecords.forEach(r => {
+      if (!zones[r.zone]) zones[r.zone] = { zone: r.zone, records: [], types: new Set() };
+      zones[r.zone].records.push(r);
+      zones[r.zone].types.add(r.type);
+    });
+    return Object.values(zones).map(z => ({ ...z, types: [...z.types] }));
+  },
+
+  lookup: async (domain, type) => {
+    await API.delay(500);
+    let results = mockRecords.filter(r => r.domain === domain.toLowerCase() && r.active);
+    if (type) results = results.filter(r => r.type === type);
+    return results;
+  },
+
+  login: async (email, password) => {
+    await API.delay(600);
+    if (email === 'admin@example.com' && password === 'admin123')
+      return { name: 'Admin User', email, role: 'admin', token: 'mock-admin-token' };
+    if (email === 'viewer@example.com' && password === 'viewer123')
+      return { name: 'Viewer User', email, role: 'viewer', token: 'mock-viewer-token' };
+    throw new Error('Invalid credentials');
+  }
+};
+
+// ===================== UTILITIES =====================
+const TYPE_COLORS = {
+  A: 'badge-A', AAAA: 'badge-AAAA', CNAME: 'badge-CNAME',
+  MX: 'badge-MX', TXT: 'badge-TXT', NS: 'badge-NS',
+  PTR: 'badge-PTR', SRV: 'badge-SRV', SOA: 'badge-SOA'
+};
+const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'PTR', 'SRV', 'SOA'];
+const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+// ===================== TOAST SYSTEM =====================
+const ToastContext = React.createContext(null);
+function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([]);
+  const add = useCallback((msg, type = 'info') => {
+    const id = Date.now();
+    setToasts(t => [...t, { id, msg, type }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3500);
+  }, []);
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  return (
+    <ToastContext.Provider value={add}>
+      {children}
+      <div className="toast-container">
+        {toasts.map(t => (
+          <div key={t.id} className={`toast ${t.type}`}>
+            <span className="toast-icon">{icons[t.type]}</span>
+            <span>{t.msg}</span>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+const useToast = () => React.useContext(ToastContext);
+
+// ===================== AUTH =====================
+function LoginPage({ onLogin }) {
+  const [email, setEmail] = useState('admin@example.com');
+  const [password, setPassword] = useState('admin123');
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState('');
+  const toast = useToast();
+
+  const handleSubmit = async () => {
+    setErr(''); setLoading(true);
+    try {
+      const user = await API.login(email, password);
+      toast('Welcome back, ' + user.name + '!', 'success');
+      onLogin(user);
+    } catch (e) {
+      setErr(e.message);
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <div className="login-page">
+      <div className="login-card fade-in">
+        <div className="login-logo">
+          <div className="logo-icon">🌐</div>
+          <h1>DNS Manager</h1>
+          <p>MERN MVC Architecture</p>
+        </div>
+        <div className="demo-hint">
+          <p>Admin: <span>admin@example.com</span> / <span>admin123</span></p>
+          <p>Viewer: <span>viewer@example.com</span> / <span>viewer123</span></p>
+        </div>
+        <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+          <div className="form-group">
+            <label className="form-label">Email</label>
+            <input className="input input-mono" type="email" value={email}
+              onChange={e => setEmail(e.target.value)} placeholder="email@example.com" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Password</label>
+            <input className="input" type="password" value={password}
+              onChange={e => setPassword(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleSubmit()} placeholder="••••••••" />
+          </div>
+          {err && <div style={{ color:'var(--red)', fontSize:12, fontFamily:'var(--mono)' }}>⚠ {err}</div>}
+          <button className="btn btn-primary" style={{ width:'100%', justifyContent:'center', padding:12, marginTop:4 }}
+            onClick={handleSubmit} disabled={loading}>
+            {loading ? <span className="spinner" /> : '🔐 Sign In'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===================== RECORD MODAL =====================
+function RecordModal({ record, onClose, onSave }) {
+  const [form, setForm] = useState(record || {
+    domain: '', type: 'A', value: '', ttl: 3600, priority: '', zone: ''
+  });
+  const [loading, setLoading] = useState(false);
+  const toast = useToast();
+  const isEdit = !!record;
+
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const validate = () => {
+    if (!form.domain.trim()) return 'Domain is required';
+    if (!form.value.trim()) return 'Value is required';
+    if (!form.zone.trim()) return 'Zone is required';
+    if (!form.ttl || form.ttl < 60) return 'TTL must be at least 60 seconds';
+    return null;
+  };
+
+  const handleSave = async () => {
+    const err = validate();
+    if (err) { toast(err, 'error'); return; }
+    setLoading(true);
+    try {
+      const data = { ...form, ttl: Number(form.ttl), priority: form.priority ? Number(form.priority) : null };
+      if (isEdit) {
+        await API.updateRecord(record._id, data);
+        toast('Record updated!', 'success');
+      } else {
+        await API.createRecord(data);
+        toast('Record created!', 'success');
+      }
+      onSave();
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-head">
+          <span className="modal-title">{isEdit ? '✏️ Edit DNS Record' : '➕ New DNS Record'}</span>
+          <button className="modal-close" onClick={onClose}>×</button>
+        </div>
+        <div className="modal-body">
+          <div className="form-row">
+            <div className="form-group">
+              <label className="form-label">Domain *</label>
+              <input className="input input-mono" value={form.domain}
+                onChange={e => set('domain', e.target.value)} placeholder="example.com" />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Zone *</label>
+              <input className="input input-mono" value={form.zone}
+                onChange={e => set('zone', e.target.value)} placeholder="example.com" />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label className="form-label">Record Type *</label>
+              <select className="input" value={form.type} onChange={e => set('type', e.target.value)}>
+                {DNS_TYPES.map(t => <option key={t}>{t}</option>)}
+              </select>
+            </div>
+            <div className="form-group">
+              <label className="form-label">TTL (seconds) *</label>
+              <input className="input input-mono" type="number" value={form.ttl}
+                onChange={e => set('ttl', e.target.value)} min="60" max="86400" />
+            </div>
+          </div>
+          <div className="form-group">
+            <label className="form-label">Value / Target *</label>
+            <input className="input input-mono" value={form.value}
+              onChange={e => set('value', e.target.value)}
+              placeholder={form.type === 'A' ? '93.184.216.34' : form.type === 'CNAME' ? 'target.example.com' : 'Record value'} />
+          </div>
+          {(form.type === 'MX' || form.type === 'SRV') && (
+            <div className="form-group">
+              <label className="form-label">Priority</label>
+              <input className="input input-mono" type="number" value={form.priority}
+                onChange={e => set('priority', e.target.value)} placeholder="10" />
+            </div>
+          )}
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" onClick={handleSave} disabled={loading}>
+            {loading ? <span className="spinner" style={{width:14,height:14}} /> : (isEdit ? '💾 Update' : '➕ Create')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===================== RECORDS PAGE =====================
+function RecordsPage({ user, filterZone, filterType }) {
+  const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState(filterType || '');
+  const [zoneFilter, setZoneFilter] = useState(filterZone || '');
+  const [modal, setModal] = useState(null);
+  const [confirmDel, setConfirmDel] = useState(null);
+  const toast = useToast();
+
+  const fetchRecords = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await API.getRecords({ zone: zoneFilter, type: typeFilter, search });
+      setRecords(data);
+    } finally { setLoading(false); }
+  }, [zoneFilter, typeFilter, search]);
+
+  useEffect(() => { fetchRecords(); }, [fetchRecords]);
+
+  const handleDelete = async (id) => {
+    try {
+      await API.deleteRecord(id);
+      toast('Record deleted', 'success');
+      setConfirmDel(null);
+      fetchRecords();
+    } catch (e) { toast(e.message, 'error'); }
+  };
+
+  const handleToggle = async (id) => {
+    try {
+      await API.toggleRecord(id);
+      fetchRecords();
+    } catch (e) { toast(e.message, 'error'); }
+  };
+
+  const isAdmin = user.role === 'admin';
+  const active = records.filter(r => r.active).length;
+
+  return (
+    <div className="page fade-in">
+      {modal && <RecordModal record={modal === 'new' ? null : modal} onClose={() => setModal(null)} onSave={() => { setModal(null); fetchRecords(); }} />}
+      {confirmDel && (
+        <div className="modal-overlay" onClick={() => setConfirmDel(null)}>
+          <div className="modal" style={{ width: 380 }}>
+            <div className="modal-head">
+              <span className="modal-title">🗑 Delete Record?</span>
+              <button className="modal-close" onClick={() => setConfirmDel(null)}>×</button>
+            </div>
+            <div className="modal-body">
+              <p style={{ color:'var(--muted)', fontSize:13 }}>This will permanently delete the record for:</p>
+              <code style={{ fontFamily:'var(--mono)', fontSize:12, color:'var(--accent)' }}>{confirmDel.domain} → {confirmDel.type}</code>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-ghost" onClick={() => setConfirmDel(null)}>Cancel</button>
+              <button className="btn btn-danger" onClick={() => handleDelete(confirmDel._id)}>Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="page-header">
+        <div className="breadcrumb">DNS Manager / <span>Records</span></div>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12 }}>
+          <div>
+            <div className="page-title">DNS Records</div>
+            <div className="page-sub">{records.length} records · {active} active · {records.length - active} inactive</div>
+          </div>
+          {isAdmin && <button className="btn btn-primary" onClick={() => setModal('new')}>➕ Add Record</button>}
+        </div>
+      </div>
+
+      <div className="table-card">
+        <div className="table-header">
+          <span className="table-title">All Records</span>
+          <div className="table-controls">
+            <div className="search-wrap">
+              <span className="search-icon">🔍</span>
+              <input className="input" placeholder="Search..." value={search}
+                onChange={e => setSearch(e.target.value)} />
+            </div>
+            <select className="input" style={{ width: 110 }} value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+              <option value="">All Types</option>
+              {DNS_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+            <select className="input" style={{ width: 140 }} value={zoneFilter} onChange={e => setZoneFilter(e.target.value)}>
+              <option value="">All Zones</option>
+              {[...new Set(mockRecords.map(r => r.zone))].map(z => <option key={z} value={z}>{z}</option>)}
+            </select>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="loading"><div className="spinner" /></div>
+        ) : records.length === 0 ? (
+          <div className="empty">
+            <div className="empty-icon">🔍</div>
+            <p>No records found</p>
+          </div>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Domain</th>
+                <th>Type</th>
+                <th>Value</th>
+                <th>TTL</th>
+                <th>Zone</th>
+                <th>Status</th>
+                <th>Created</th>
+                {isAdmin && <th>Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {records.map(r => (
+                <tr key={r._id} className="slide-in">
+                  <td className="mono">{r.domain}</td>
+                  <td><span className={`badge ${TYPE_COLORS[r.type] || 'badge-A'}`}>{r.type}</span></td>
+                  <td className="mono" style={{ maxWidth: 220, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}
+                    title={r.value}>{r.priority ? `[${r.priority}] ` : ''}{r.value}</td>
+                  <td className="mono">{r.ttl}s</td>
+                  <td className="mono" style={{ color:'var(--muted)' }}>{r.zone}</td>
+                  <td>
+                    <span className={`badge ${r.active ? 'badge-active' : 'badge-inactive'}`}>
+                      {r.active ? '● Active' : '○ Off'}
+                    </span>
+                  </td>
+                  <td style={{ color:'var(--muted)', fontSize:11, fontFamily:'var(--mono)' }}>{fmtDate(r.createdAt)}</td>
+                  {isAdmin && (
+                    <td>
+                      <div style={{ display:'flex', gap:4 }}>
+                        <button className="icon-btn" title="Toggle active" onClick={() => handleToggle(r._id)}>
+                          {r.active ? '⏸' : '▶'}
+                        </button>
+                        <button className="icon-btn edit" title="Edit" onClick={() => setModal(r)}>✏️</button>
+                        <button className="icon-btn del" title="Delete" onClick={() => setConfirmDel(r)}>🗑</button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ===================== ZONES PAGE =====================
+function ZonesPage({ user, onNavigate }) {
+  const [zones, setZones] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    API.getZones().then(data => { setZones(data); setLoading(false); });
+  }, []);
+
+  return (
+    <div className="page fade-in">
+      <div className="page-header">
+        <div className="breadcrumb">DNS Manager / <span>Zones</span></div>
+        <div className="page-title">DNS Zones</div>
+        <div className="page-sub">{zones.length} zones configured</div>
+      </div>
+      {loading ? <div className="loading"><div className="spinner" /></div> : (
+        <div className="zones-grid">
+          {zones.map(z => (
+            <div key={z.zone} className="zone-card" onClick={() => onNavigate('records', z.zone)}>
+              <div className="zone-name">🌐 {z.zone}</div>
+              <div className="zone-meta">
+                <span>📄 {z.records.length} records</span>
+                <span>✅ {z.records.filter(r => r.active).length} active</span>
+              </div>
+              <div className="zone-types">
+                {z.types.map(t => (
+                  <span key={t} className={`badge ${TYPE_COLORS[t] || 'badge-A'}`} style={{ fontSize:9 }}>{t}</span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ===================== LOOKUP PAGE =====================
+function LookupPage() {
+  const [domain, setDomain] = useState('');
+  const [type, setType] = useState('');
+  const [results, setResults] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState('');
+  const toast = useToast();
+
+  const doLookup = async () => {
+    if (!domain.trim()) { toast('Enter a domain to lookup', 'error'); return; }
+    setLoading(true);
+    try {
+      const data = await API.lookup(domain.trim(), type);
+      setResults(data);
+      setSearched(domain.trim());
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <div className="page fade-in">
+      <div className="page-header">
+        <div className="breadcrumb">DNS Manager / <span>Lookup</span></div>
+        <div className="page-title">DNS Lookup</div>
+        <div className="page-sub">Query DNS records for any domain in the system</div>
+      </div>
+      <div className="lookup-box">
+        <div className="lookup-row">
+          <input className="input input-mono" placeholder="domain.com" value={domain}
+            onChange={e => setDomain(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && doLookup()} />
+          <select className="input" style={{ width: 120 }} value={type} onChange={e => setType(e.target.value)}>
+            <option value="">Any Type</option>
+            {DNS_TYPES.map(t => <option key={t}>{t}</option>)}
+          </select>
+          <button className="btn btn-primary" onClick={doLookup} disabled={loading}>
+            {loading ? <span className="spinner" style={{width:14,height:14}} /> : '🔍 Lookup'}
+          </button>
+        </div>
+
+        {results !== null && (
+          <div className="result-box">
+            <div className="result-top">
+              <div className={`dot ${results.length > 0 ? 'dot-green' : 'dot-red'}`} />
+              <span style={{ fontFamily:'var(--mono)', fontSize:13 }}>
+                {results.length > 0 ? `${results.length} record(s) found for ${searched}` : `No active records found for ${searched}`}
+              </span>
+            </div>
+            {results.length > 0 && (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Domain</th><th>Type</th><th>Value</th><th>TTL</th><th>Priority</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {results.map(r => (
+                    <tr key={r._id}>
+                      <td className="mono">{r.domain}</td>
+                      <td><span className={`badge ${TYPE_COLORS[r.type] || 'badge-A'}`}>{r.type}</span></td>
+                      <td className="mono">{r.value}</td>
+                      <td className="mono">{r.ttl}s</td>
+                      <td className="mono">{r.priority || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div style={{ background:'var(--surface)', border:'1px solid var(--border)', borderRadius:12, padding:20 }}>
+        <div style={{ fontSize:13, fontWeight:700, marginBottom:14, color:'var(--muted)' }}>QUICK LOOKUPS</div>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
+          {[...new Set(mockRecords.map(r => r.domain))].slice(0,8).map(d => (
+            <button key={d} className="tag" style={{ cursor:'pointer', border:'1px solid var(--border2)' }}
+              onClick={() => { setDomain(d); }}>
+              {d}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===================== DASHBOARD =====================
+function Dashboard({ user, onNavigate }) {
+  const [stats, setStats] = useState({ total: 0, active: 0, zones: 0, types: {} });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([API.getRecords(), API.getZones()]).then(([records, zones]) => {
+      const types = {};
+      records.forEach(r => { types[r.type] = (types[r.type] || 0) + 1; });
+      setStats({
+        total: records.length,
+        active: records.filter(r => r.active).length,
+        zones: zones.length,
+        types
+      });
+      setLoading(false);
+    });
+  }, []);
+
+  return (
+    <div className="page fade-in">
+      <div className="page-header">
+        <div className="breadcrumb">DNS Manager / <span>Dashboard</span></div>
+        <div className="page-title">Overview</div>
+        <div className="page-sub">DNS infrastructure at a glance</div>
+      </div>
+
+      {loading ? <div className="loading"><div className="spinner" /></div> : (
+        <>
+          <div className="stats-grid">
+            <div className="stat-card blue">
+              <div className="stat-icon">📄</div>
+              <div className="stat-num blue">{stats.total}</div>
+              <div className="stat-label">Total Records</div>
+            </div>
+            <div className="stat-card green">
+              <div className="stat-icon">✅</div>
+              <div className="stat-num green">{stats.active}</div>
+              <div className="stat-label">Active Records</div>
+            </div>
+            <div className="stat-card purple">
+              <div className="stat-icon">🌐</div>
+              <div className="stat-num purple">{stats.zones}</div>
+              <div className="stat-label">DNS Zones</div>
+            </div>
+            <div className="stat-card orange">
+              <div className="stat-icon">🔠</div>
+              <div className="stat-num orange">{Object.keys(stats.types).length}</div>
+              <div className="stat-label">Record Types</div>
+            </div>
+          </div>
+
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:24 }}>
+            <div className="table-card">
+              <div className="table-header"><span className="table-title">Record Type Distribution</span></div>
+              <div style={{ padding:'16px 20px', display:'flex', flexDirection:'column', gap:12 }}>
+                {Object.entries(stats.types).sort((a,b) => b[1]-a[1]).map(([type, count]) => (
+                  <div key={type}>
+                    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
+                      <span className={`badge ${TYPE_COLORS[type]}`} style={{ fontSize:10 }}>{type}</span>
+                      <span style={{ fontFamily:'var(--mono)', fontSize:12, color:'var(--muted)' }}>{count}</span>
+                    </div>
+                    <div style={{ background:'var(--surface2)', borderRadius:4, height:4, overflow:'hidden' }}>
+                      <div style={{ background:'var(--accent)', height:'100%', borderRadius:4, width:`${(count / stats.total)*100}%`, transition:'width 0.6s ease' }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="table-card">
+              <div className="table-header"><span className="table-title">Quick Actions</span></div>
+              <div style={{ padding:20, display:'flex', flexDirection:'column', gap:10 }}>
+                {user.role === 'admin' && (
+                  <button className="btn btn-primary" style={{ justifyContent:'flex-start', gap:10 }}
+                    onClick={() => onNavigate('records')}>
+                    ➕ Add New DNS Record
+                  </button>
+                )}
+                <button className="btn btn-ghost" style={{ justifyContent:'flex-start', gap:10 }}
+                  onClick={() => onNavigate('lookup')}>
+                  🔍 DNS Lookup Tool
+                </button>
+                <button className="btn btn-ghost" style={{ justifyContent:'flex-start', gap:10 }}
+                  onClick={() => onNavigate('zones')}>
+                  🌐 Manage Zones
+                </button>
+                <button className="btn btn-ghost" style={{ justifyContent:'flex-start', gap:10 }}
+                  onClick={() => onNavigate('records')}>
+                  📄 View All Records
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="table-card">
+            <div className="table-header"><span className="table-title">Recent Records</span></div>
+            <table>
+              <thead>
+                <tr><th>Domain</th><th>Type</th><th>Value</th><th>Zone</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {mockRecords.slice(0, 5).map(r => (
+                  <tr key={r._id}>
+                    <td className="mono">{r.domain}</td>
+                    <td><span className={`badge ${TYPE_COLORS[r.type] || 'badge-A'}`}>{r.type}</span></td>
+                    <td className="mono" style={{ color:'var(--muted)', maxWidth:220, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{r.value}</td>
+                    <td className="mono" style={{ color:'var(--muted)' }}>{r.zone}</td>
+                    <td><span className={`badge ${r.active ? 'badge-active' : 'badge-inactive'}`}>{r.active ? '● Active' : '○ Off'}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ===================== SIDEBAR =====================
+function Sidebar({ user, page, onNavigate, onLogout }) {
+  const navItems = [
+    { id: 'dashboard', icon: '📊', label: 'Dashboard' },
+    { id: 'records', icon: '📄', label: 'Records', badge: mockRecords.length },
+    { id: 'zones', icon: '🌐', label: 'Zones' },
+    { id: 'lookup', icon: '🔍', label: 'Lookup' },
+  ];
+
+  return (
+    <div className="sidebar">
+      <div className="logo">
+        <div className="logo-text">
+          <div className="logo-icon">🌐</div>
+          DNS Manager
+        </div>
+        <div className="logo-sub">MERN · MVC · v1.0</div>
+      </div>
+      <nav className="nav">
+        <div className="nav-label">Navigation</div>
+        {navItems.map(item => (
+          <div key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`}
+            onClick={() => onNavigate(item.id)}>
+            <span>{item.icon}</span>
+            <span>{item.label}</span>
+            {item.badge && <span className="nav-badge">{item.badge}</span>}
+          </div>
+        ))}
+        <div className="nav-label" style={{ marginTop:12 }}>System</div>
+        <div className="nav-item" style={{ cursor:'default' }}>
+          <span>🔧</span>
+          <span>Architecture</span>
+          <span className="nav-badge" style={{ background:'rgba(168,85,247,0.15)', color:'var(--purple)' }}>MVC</span>
+        </div>
+        <div className="nav-item" style={{ cursor:'default' }}>
+          <span>🗄</span>
+          <span>Database</span>
+          <span className="nav-badge" style={{ background:'rgba(0,255,136,0.1)', color:'var(--green)' }}>Mongo</span>
+        </div>
+      </nav>
+      <div className="user-panel">
+        <div className="user-row">
+          <div className="avatar">{user.name[0]}</div>
+          <div className="user-info">
+            <div className="user-name">{user.name}</div>
+            <div className="user-role">● {user.role}</div>
+          </div>
+          <button className="logout-btn" title="Logout" onClick={onLogout}>⏻</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===================== APP ROOT =====================
+function App() {
+  const [user, setUser] = useState(null);
+  const [page, setPage] = useState('dashboard');
+  const [zoneFilter, setZoneFilter] = useState('');
+
+  const handleNavigate = (p, zone = '') => {
+    setPage(p);
+    if (zone) setZoneFilter(zone);
+  };
+
+  if (!user) return (
+    <ToastProvider>
+      <LoginPage onLogin={setUser} />
+    </ToastProvider>
+  );
+
+  return (
+    <ToastProvider>
+      <div className="app">
+        <Sidebar user={user} page={page} onNavigate={handleNavigate} onLogout={() => setUser(null)} />
+        <div className="main">
+          {page === 'dashboard' && <Dashboard user={user} onNavigate={handleNavigate} />}
+          {page === 'records' && <RecordsPage user={user} filterZone={zoneFilter} />}
+          {page === 'zones' && <ZonesPage user={user} onNavigate={handleNavigate} />}
+          {page === 'lookup' && <LookupPage />}
+        </div>
+      </div>
+    </ToastProvider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
